@@ -20,10 +20,10 @@ platform. Publish only from `main`, after CI passes.
 - Submit [phishing-triage.json](./n8n/phishing-triage.json) at
   [creators.n8n.io](https://creators.n8n.io/). Check their current template rules there first.
 - Export without credentials or saved data. CI checks that this file has neither.
-- Title: Triage a reported phishing link with Dralvia
-- Description: Paste a link that someone reported and get a help desk note with a verdict,
-  a score, the main findings and a next step. Only the hostname is sent. Works with a free
-  Dralvia account.
+- n8n writes the title and description from the workflow, so the first note has to say
+  everything. CI checks the notes against their
+  [note rules](https://github.com/n8n-io/n8n-docs/blob/main/docs/contribute/create-templates/sticky-note-guidelines.md).
+- A new creator can submit one template at a time.
 
 ## Postman Public API Network
 

@@ -33,6 +33,19 @@ test('n8n: started by hand, inactive, keeps no data and has no credentials', () 
   assert.equal(workflow.settings.saveDataSuccessExecution, 'none')
   assert.equal(workflow.settings.saveDataErrorExecution, 'none')
 })
+test('n8n: the notes follow the template library rules', () => {
+  const words = item => item.parameters.content.split(/\s+/).length
+  const [main, ...sections] = workflow.nodes.filter(item => item.type.endsWith('stickyNote'))
+  assert.equal(main.parameters.color, undefined) // The default is yellow.
+  assert.ok(words(main) >= 100 && words(main) <= 300, `${words(main)} words`)
+  assert.match(main.parameters.content, /^### How it works\n[^]+\n### Setup\n[^]+\n### Customization\n/)
+  assert.ok(workflow.nodes.every(item => item === main || item.position[0] > main.position[0] + main.parameters.width))
+  assert.equal(sections.length, 2)
+  for (const item of sections) {
+    assert.equal(item.parameters.color, 7) // White.
+    assert.ok(words(item) < 50, `${words(item)} words`)
+  }
+})
 test('n8n: every step is connected, in order', () => {
   const steps = workflow.nodes.filter(item => !item.type.endsWith('stickyNote')).map(item => item.name)
   const path = [steps[0]]

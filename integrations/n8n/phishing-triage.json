@@ -106,22 +106,22 @@
     },
     {
       "parameters": {
-        "content": "## Triage a reported phishing link\n\nTurns a link someone reported into a help desk note with a verdict, a score and a next step. Nobody has to open the link.\n\n**Setup, about 3 minutes**\n1. Create a free account at [dralvia.tech](https://dralvia.tech/#/signup) (25 scans a month, no card).\n2. Create an [API key](https://dralvia.tech/#/api-keys) with the `scan` permission.\n3. In **Scan with Dralvia**, add a **Header Auth** credential. Name: `Authorization`. Value: `Api-Key YOUR_KEY`.\n4. Put the link in **Reported link** and run the workflow.",
-        "height": 420,
-        "width": 400
+        "content": "### How it works\nThis workflow helps IT and security teams handle phishing reports. Someone reports a link, you paste it in, and you get a note for your help desk ticket. Nobody has to open the link.\n\nIt takes the hostname out of the link, scans it with Dralvia, and writes a note with a verdict, a score, the main findings and a next step. If a scan does not finish, the note says **No verdict**, never a clean result.\n\nOnly the hostname is checked, not the rest of the link. It handles one link per run.\n\n### Setup\n1. Create a free account at [dralvia.tech](https://dralvia.tech/#/signup). It includes 25 scans a month and needs no card.\n2. Create an [API key](https://dralvia.tech/#/api-keys) with the `scan` permission.\n3. In **Scan with Dralvia**, add a **Header Auth** credential. Name: `Authorization`. Value: `Api-Key YOUR_KEY`.\n4. Put the link in **Reported link** and run the workflow. The result is in **Write ticket note**.\n\n### Customization\nReplace **Run by hand** with your help desk or form trigger, and set **Reported link** from its data. Connect **Write ticket note** to your ticket tool or chat to post the note.\n\nTested with n8n 3.7.6.",
+        "height": 560,
+        "width": 500
       },
       "id": "a2703d43-e0c9-4df3-9411-b11162709e10",
       "name": "Note 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -460,
+        -580,
         -220
       ]
     },
     {
       "parameters": {
-        "content": "### 1. The reported link\nPaste a hostname or a whole link. `hxxps://example[.]com` works too.\n\nOnly the hostname is sent. The path and query stay here, because they can contain tokens or personal data.",
+        "content": "## Prepare the reported link\nPaste a hostname or a whole link. `hxxps://example[.]com` works too.\nThe path and query are never sent, because they can hold private data.",
         "height": 380,
         "width": 440,
         "color": 7
@@ -137,7 +137,7 @@
     },
     {
       "parameters": {
-        "content": "### 2. Scan and note\nA scan uses your monthly scans, and Dralvia may visit the site. Connect **Write ticket note** to your ticket tool or chat to post the note.\n\n**No verdict** is not a clean result.",
+        "content": "## Scan and write the note\nEach run uses one of your monthly scans, and Dralvia may visit the site.\nLimits and key problems stop the run with a clear message.",
         "height": 380,
         "width": 440,
         "color": 7
