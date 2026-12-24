@@ -211,7 +211,7 @@ scan could not run. On GitHub, use the
 
 Releases are published from this repository's release workflow with PyPI
 Trusted Publishing, so every file on PyPI carries a signed Sigstore
-attestation tied to that workflow. Pin an exact version (`dralvia-sdk==0.3.0`)
+attestation tied to that workflow. Pin an exact version (`dralvia-sdk==0.4.0`)
 and check on the package's PyPI page that each file shows a verified
 attestation from `Dralvia/dralvia-sdk`, or verify it offline with the
 `pypi-attestations` tool.

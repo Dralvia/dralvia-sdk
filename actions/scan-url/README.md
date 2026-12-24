@@ -22,7 +22,7 @@ Pin the action to a full commit SHA from this repository, not to a branch:
 | `fail-on-severity` | empty | Also fail when any flag has this severity or higher: `info`, `low`, `medium`, `high`, `critical`. |
 | `force-scan` | `false` | Run a fresh scan instead of reusing a recent result. |
 | `output` | `dralvia-scan-result.json` | File the full JSON result is written to. |
-| `sdk-version` | empty | Empty installs the SDK from the commit you pinned. Set an exact version, such as `0.3.0`, to install that release from PyPI. |
+| `sdk-version` | empty | Empty installs the SDK from the commit you pinned. Set an exact version, such as `0.4.0`, to install that release from PyPI. |
 
 The step exits with code `3` when the result is blocked and `2` when there is no
 verdict, so an outage or an unfinished scan never passes as a clean result. A temporary
@@ -32,6 +32,6 @@ contain the scanned URL and findings, so do not upload it as a public artifact.
 The same check runs anywhere Python runs:
 
 ```bash
-pip install dralvia-sdk==0.3.0
+pip install dralvia-sdk==0.4.0
 DRALVIA_API_KEY=... dralvia-scan-url example.com --fail-on Avoid --fail-on-severity high
 ```
