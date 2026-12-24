@@ -6,6 +6,22 @@ follows [Semantic Versioning](https://semver.org/). The JavaScript
 
 ## [Unreleased]
 
+### Added
+- GitHub Action at the repository root that checks one public hostname after a
+  deployment, with a demo that needs no account.
+- n8n workflow that turns a reported link into a help desk note, and a Postman
+  collection for the workspace API.
+- `dralvia-scan-url` tries a temporary failure (a timeout, `502`, `503`, `504` or a
+  short rate limit) once more, and waits up to two minutes for a scan.
+
+### Fixed
+- `dralvia-scan-url` exited `0` when a scan did not finish and had no verdict. It now
+  exits `2` and says why. A misspelled `--fail-on` value, a network failure and a finding
+  without a severity also exit `2`.
+- `dralvia-scan-url` no longer prints the scanned URL, which can contain a token.
+- The URL scan action installs the SDK from the commit you pinned instead of a fixed
+  PyPI version. Set `sdk-version` to choose a released version.
+
 ## [0.3.0] - 2026-11-19
 
 ### Changed

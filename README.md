@@ -38,6 +38,14 @@ the public API.
    print(client.scan_url("https://example.com"))
    ```
 
+## Integrations
+
+All of them work with a [free account](https://dralvia.tech/#/signup).
+
+- [GitHub Actions](./actions/domain-check/README.md): check your site after every deployment.
+- [n8n](./integrations/n8n/README.md): turn a reported link into a help desk note.
+- [Postman](./integrations/postman/README.md): try the API without writing code.
+
 ## Capabilities
 
 - URL scan, unified scan, Web Access Protection (SWG) evaluation.
