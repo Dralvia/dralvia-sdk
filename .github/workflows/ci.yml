@@ -1,8 +1,5 @@
-# CI for the public Dralvia SDK repository.
-#
-# This file lives under sdks/.github/workflows/ in the Dralvia monorepo so it is
-# inert here (GitHub only reads .github/ at a repository root). When the SDKs are
-# exported to the public dralvia-sdk repo, this becomes .github/workflows/ci.yml.
+# CI for the public Dralvia SDK repository: both SDKs, the GitHub Actions and the
+# n8n and Postman files.
 name: SDK CI
 
 on:
