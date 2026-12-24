@@ -1,0 +1,33 @@
+name: Dralvia Public Domain Check
+description: Check one public website after deployment and flag phishing verdicts or incomplete checks.
+author: Dralvia
+branding:
+  icon: shield
+  color: blue
+inputs:
+  domain:
+    description: One public hostname you control, such as www.example.com. No scheme, path, port or query.
+    required: true
+  api-key:
+    description: Dralvia workspace API key with the scan permission, from a repository secret. Required for live checks.
+    required: false
+  mode:
+    description: Use demo for a local fictional result, or live for an API request.
+    default: live
+    required: false
+  fail-on:
+    description: Choose avoid or caution. Caution also fails on Avoid.
+    default: avoid
+    required: false
+outputs:
+  verdict:
+    description: Safe, Caution or Avoid. Empty when there is no verdict.
+  score:
+    description: Numeric risk score from 0 to 100.
+  mode:
+    description: demo or live.
+  cached:
+    description: true when Dralvia answered with a recent saved result instead of a new scan.
+runs:
+  using: node24
+  main: actions/domain-check/index.js

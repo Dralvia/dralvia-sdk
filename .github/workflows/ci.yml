@@ -56,3 +56,33 @@ jobs:
         run: python -m build
       - name: Publish dry run (metadata check)
         run: python -m twine check dist/*
+
+  integrations:
+    name: Integration fixtures and Action demo
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test the action, the n8n workflow and the Postman collection
+        run: node --test actions/domain-check/test.js integrations/test.js
+      - name: Run offline Action demo
+        id: demo
+        uses: ./
+        with:
+          mode: demo
+          domain: example.com
+      - name: Verify demo output
+        env:
+          MODE: ${{ steps.demo.outputs.mode }}
+          VERDICT: ${{ steps.demo.outputs.verdict }}
+          SCORE: ${{ steps.demo.outputs.score }}
+        run: |
+          test "$MODE" = demo
+          test "$VERDICT" = Caution
+          test "$SCORE" = 42

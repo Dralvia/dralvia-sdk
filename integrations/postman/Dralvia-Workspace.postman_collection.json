@@ -1,0 +1,210 @@
+{
+  "info": {
+    "name": "Dralvia API: scan a website for phishing",
+    "description": "Check a website for phishing, read your usage and test a web access rule.\n\n**Before you start**\n1. Create a free account at https://dralvia.tech/#/signup (25 scans a month, no card).\n2. Create an API key at https://dralvia.tech/#/api-keys\n3. In **Postman Vault**, add a secret named `dralvia-api-key` with your key, and set its allowed domain to `dralvia.tech`.\n\nThen send **1. Check your key**. Your key stays in your own Vault and is never part of this collection. Do not save real responses to a public workspace.\n\nDocs: https://dralvia.tech/docs/api/access",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Check your key and usage",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "auth": {
+          "type": "apikey",
+          "apikey": [
+            {
+              "key": "key",
+              "value": "Authorization",
+              "type": "string"
+            },
+            {
+              "key": "value",
+              "value": "Api-Key {{vault:dralvia-api-key}}",
+              "type": "string"
+            },
+            {
+              "key": "in",
+              "value": "header",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Actor",
+            "value": "postman-quickstart",
+            "type": "text"
+          }
+        ],
+        "url": "https://dralvia.tech/api/tenant/v1/usage/summary",
+        "description": "Shows your plan, its limits and what you have used this month. It does not use a scan, so it is a good first request.\n\nKey permission: `usage:read`, which every key has."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code !== 200) {",
+              "  let body = {};",
+              "  try { body = pm.response.json(); } catch (error) { /* not JSON */ }",
+              "  console.log('Dralvia answered HTTP ' + pm.response.code + ': ' + (body.detail || body.error || 'no details'));",
+              "}",
+              "pm.test(\"The request was accepted\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Usage is returned\", () => pm.expect(pm.response.json()).to.include.keys(\"counts\", \"limits\", \"period\"));"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "2. Scan a website",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "auth": {
+          "type": "apikey",
+          "apikey": [
+            {
+              "key": "key",
+              "value": "Authorization",
+              "type": "string"
+            },
+            {
+              "key": "value",
+              "value": "Api-Key {{vault:dralvia-api-key}}",
+              "type": "string"
+            },
+            {
+              "key": "in",
+              "value": "header",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Actor",
+            "value": "postman-quickstart",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "https://dralvia.tech/api/tenant/v1/scan",
+        "description": "Checks one website and returns a verdict (`Safe`, `Caution` or `Avoid`), a score from 0 to 100 and the findings behind it.\n\nReplace `example.com` with a public site you may test. This uses one of your monthly scans and Dralvia may visit the site. A scan can take up to two minutes.\n\nWhen the verdict is `unknown`, a check did not finish and `score_unavailable_reason` says why. That is not a clean result: send the request again.\n\nKey permission: `scan`.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"domain\": \"example.com\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code !== 200) {",
+              "  let body = {};",
+              "  try { body = pm.response.json(); } catch (error) { /* not JSON */ }",
+              "  console.log('Dralvia answered HTTP ' + pm.response.code + ': ' + (body.detail || body.error || 'no details'));",
+              "}",
+              "pm.test(\"The request was accepted\", () => pm.response.to.have.status(200));",
+              "pm.test(\"The scan finished with a verdict\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.risk_level, 'the scan did not finish: ' + result.score_unavailable_reason).to.be.oneOf(['Safe', 'Caution', 'Avoid']);",
+              "  pm.expect(result.score).to.be.within(0, 100);",
+              "  pm.expect(result.flags).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": []
+    },
+    {
+      "name": "3. Test a web access rule",
+      "protocolProfileBehavior": {
+        "followRedirects": false
+      },
+      "request": {
+        "auth": {
+          "type": "apikey",
+          "apikey": [
+            {
+              "key": "key",
+              "value": "Authorization",
+              "type": "string"
+            },
+            {
+              "key": "value",
+              "value": "Api-Key {{vault:dralvia-api-key}}",
+              "type": "string"
+            },
+            {
+              "key": "in",
+              "value": "header",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Actor",
+            "value": "postman-quickstart",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "https://dralvia.tech/api/tenant/v1/swg/evaluate",
+        "description": "Shows what your workspace rules would do when someone opens this address: for example allow, warn or block. It changes no rule. The decision is saved in your workspace log.\n\nKey permission: `swg`. It is not on a key by default, so choose it when you create the key.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"https://example.com\",\n  \"triggered_by\": \"postman-quickstart\",\n  \"include_evidencepack\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code !== 200) {",
+              "  let body = {};",
+              "  try { body = pm.response.json(); } catch (error) { /* not JSON */ }",
+              "  console.log('Dralvia answered HTTP ' + pm.response.code + ': ' + (body.detail || body.error || 'no details'));",
+              "}",
+              "pm.test(\"The request was accepted\", () => pm.response.to.have.status(200));",
+              "pm.test('A decision is returned', () => pm.expect(pm.response.json().action).to.be.a('string').and.not.empty);"
+            ]
+          }
+        }
+      ],
+      "response": []
+    }
+  ]
+}

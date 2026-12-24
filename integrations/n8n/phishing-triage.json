@@ -1,0 +1,211 @@
+{
+  "name": "Triage a reported phishing link with Dralvia",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e01",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2703d43-e0c9-4df3-9411-b11162709e06",
+              "name": "reported",
+              "type": "string",
+              "value": "example.com"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e05",
+      "name": "Reported link",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Accepts a hostname or a whole reported link, also written as hxxps://example[.]com/path.\n// Only the hostname leaves this node: paths and queries can contain tokens or personal data.\nconst reported = String($input.first().json.reported ?? '').trim();\nconst domain = reported\n  .replace(/\\[\\.\\]|\\(\\.\\)/g, '.')\n  .replace(/^[a-z][a-z0-9+.-]*:[\\\\/]+/i, '')\n  .split(/[\\\\/?#]/)[0]\n  .split('@').pop()\n  .replace(/:\\d+$/, '')\n  .toLowerCase();\nconst labels = domain.split('.');\nconst suffix = labels[labels.length - 1];\nconst reserved = ['localhost', 'local', 'lan', 'internal', 'localdomain', 'home', 'corp', 'arpa', 'alt', 'onion', 'invalid', 'example', 'test'];\nif (domain.length > 253 || labels.length < 2 ||\n    !labels.every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||\n    !/^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(suffix) || reserved.includes(suffix)) {\n  throw new Error('Enter one public hostname or link, such as www.example.com.');\n}\nreturn [{ json: { domain } }];"
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e02",
+      "name": "Prepare hostname",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dralvia.tech/api/tenant/v1/scan",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Actor",
+              "value": "n8n-phishing-triage"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domain: $json.domain }) }}",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e03",
+      "name": "Scan with Dralvia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst result = response.body || {};\nconst status = response.statusCode;\nconst hostname = $('Prepare hostname').first().json.domain.split('.').join('[.]');\n\nif (status !== 200) {\n  const detail = typeof result.detail === 'string' ? ' ' + result.detail.slice(0, 240) : '';\n  if (status === 401) throw new Error('Dralvia did not accept the API key. Check the Header Auth credential: name Authorization, value Api-Key followed by your key.');\n  if (result.required_scope) throw new Error('The API key is missing the \"' + result.required_scope + '\" permission.');\n  if (status === 402 || status === 429) throw new Error('A Dralvia limit was reached.' + detail);\n  throw new Error('Dralvia could not complete the request (HTTP ' + status + ').' + detail);\n}\n\nconst flags = Array.isArray(result.flags) ? result.flags : [];\nconst usable = ['Safe', 'Caution', 'Avoid'].includes(result.risk_level) &&\n  Number.isFinite(result.score) && result.score >= 0 && result.score <= 100 && Array.isArray(result.flags) &&\n  // Phishing sites often block scanners. Caution and Avoid rest on other evidence and stand.\n  !(result.risk_level === 'Safe' && flags.includes('content:scanner_blocked'));\nconst verdict = usable ? result.risk_level : 'No verdict';\nconst next = {\n  Safe: 'Nothing dangerous found on this hostname. Keep reviewing: the full link was not checked.',\n  Caution: 'Send to an analyst. Do not open the link until it is reviewed.',\n  Avoid: 'Treat as suspected phishing and follow your incident process.',\n  'No verdict': 'The scan did not finish or could not see the site. This is not a clean result. Review by hand or run it again.',\n}[verdict];\n\nconst order = ['critical', 'high', 'medium', 'low'];\nconst findings = (usable && Array.isArray(result.flag_details) ? result.flag_details : [])\n  .filter(item => item && order.includes(item.severity))\n  .sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity))\n  .slice(0, 5)\n  .map(item => item.flag + ' (' + item.severity + ')');\nconst lines = [\n  'Dralvia hostname check: ' + hostname,\n  'Verdict: ' + verdict + (usable ? ', score ' + result.score + ' of 100' : ''),\n];\nif (findings.length) lines.push('Main findings: ' + findings.join(', '));\nlines.push('Next step: ' + next, 'Only the hostname was checked, not the rest of the link.');\nreturn [{ json: { hostname, verdict, score: usable ? result.score : null, findings, note: lines.join('\\n') } }];"
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e04",
+      "name": "Write ticket note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Triage a reported phishing link\n\nTurns a link someone reported into a help desk note with a verdict, a score and a next step. Nobody has to open the link.\n\n**Setup, about 3 minutes**\n1. Create a free account at [dralvia.tech](https://dralvia.tech/#/signup) (25 scans a month, no card).\n2. Create an [API key](https://dralvia.tech/#/api-keys) with the `scan` permission.\n3. In **Scan with Dralvia**, add a **Header Auth** credential. Name: `Authorization`. Value: `Api-Key YOUR_KEY`.\n4. Put the link in **Reported link** and run the workflow.",
+        "height": 420,
+        "width": 400
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e10",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. The reported link\nPaste a hostname or a whole link. `hxxps://example[.]com` works too.\n\nOnly the hostname is sent. The path and query stay here, because they can contain tokens or personal data.",
+        "height": 380,
+        "width": 440,
+        "color": 7
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e11",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        190,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Scan and note\nA scan uses your monthly scans, and Dralvia may visit the site. Connect **Write ticket note** to your ticket tool or chat to post the note.\n\n**No verdict** is not a clean result.",
+        "height": 380,
+        "width": 440,
+        "color": 7
+      },
+      "id": "a2703d43-e0c9-4df3-9411-b11162709e12",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        670,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Reported link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reported link": {
+      "main": [
+        [
+          {
+            "node": "Prepare hostname",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare hostname": {
+      "main": [
+        [
+          {
+            "node": "Scan with Dralvia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan with Dralvia": {
+      "main": [
+        [
+          {
+            "node": "Write ticket note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

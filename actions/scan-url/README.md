@@ -6,7 +6,7 @@ severity is not acceptable. Runs on Linux and macOS runners.
 Pin the action to a full commit SHA from this repository, not to a branch:
 
 ```yaml
-- uses: Dralvia/dralvia-sdk/actions/scan-url@<full-commit-sha>  # v0.3.0
+- uses: Dralvia/dralvia-sdk/actions/scan-url@<full-commit-sha>
   with:
     target: example.com
     api-key: ${{ secrets.DRALVIA_API_KEY }}
@@ -22,10 +22,12 @@ Pin the action to a full commit SHA from this repository, not to a branch:
 | `fail-on-severity` | empty | Also fail when any flag has this severity or higher: `info`, `low`, `medium`, `high`, `critical`. |
 | `force-scan` | `false` | Run a fresh scan instead of reusing a recent result. |
 | `output` | `dralvia-scan-result.json` | File the full JSON result is written to. |
-| `sdk-version` | `0.3.0` | Exact `dralvia-sdk` version installed from PyPI. |
+| `sdk-version` | empty | Empty installs the SDK from the commit you pinned. Set an exact version, such as `0.3.0`, to install that release from PyPI. |
 
-The step exits with code `3` when the result is blocked and `2` when the scan
-could not run, so an outage never passes as a clean result.
+The step exits with code `3` when the result is blocked and `2` when there is no
+verdict, so an outage or an unfinished scan never passes as a clean result. A temporary
+failure is tried once more. The JSON file is also written for an unfinished scan. It can
+contain the scanned URL and findings, so do not upload it as a public artifact.
 
 The same check runs anywhere Python runs:
 
