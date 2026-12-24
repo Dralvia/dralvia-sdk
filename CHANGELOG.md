@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/). The JavaScript
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
+The JavaScript package has no changes of its own in this release.
+
+**Before you upgrade:** a `dralvia-scan-url` job that used to pass on an unfinished scan
+now stops with exit code `2`.
+
 ### Added
 - GitHub Action at the repository root that checks one public hostname after a
   deployment, with a demo that needs no account.
